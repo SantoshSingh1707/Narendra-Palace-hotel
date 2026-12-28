@@ -10,18 +10,22 @@
       "entrypoint": "server/app.js"
     }
   },
+  "redirects": [
+    {
+      "source": "/admin",
+      "destination": "/admin.html",
+      "permanent": false
+    },
+    {
+      "source": "/admin/",
+      "destination": "/admin.html",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
       "destination": { "service": "backend" }
-    },
-    {
-      "source": "/admin",
-      "destination": { "service": "frontend", "path": "/admin.html" }
-    },
-    {
-      "source": "/admin/",
-      "destination": { "service": "frontend", "path": "/admin.html" }
     },
     {
       "source": "/(.*)",
