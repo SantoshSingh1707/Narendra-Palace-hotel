@@ -25,11 +25,13 @@ CREATE TABLE IF NOT EXISTS bookings (
   guests INTEGER NOT NULL DEFAULT 1 CHECK (guests > 0),
   rooms INTEGER NOT NULL DEFAULT 0 CHECK (rooms >= 0),
   status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled')),
+  source TEXT NOT NULL DEFAULT 'online' CHECK (source IN ('online', 'offline')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE venues ADD COLUMN IF NOT EXISTS capacity INTEGER NOT NULL DEFAULT 80 CHECK (capacity > 0);
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS check_out DATE;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS rooms INTEGER NOT NULL DEFAULT 0 CHECK (rooms >= 0);
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'online' CHECK (source IN ('online', 'offline'));
 DROP INDEX IF EXISTS bookings_one_active_slot;
 CREATE INDEX IF NOT EXISTS bookings_active_by_venue_date
   ON bookings (venue_id, booking_date) WHERE status = 'confirmed';
