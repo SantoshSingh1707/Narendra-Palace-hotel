@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { attachDatabasePool } from '@vercel/functions';
-import { getBookedBanquetSessions, getDailyAvailability, getHotelAvailability, isBanquetSessionOpen, isBookableTime, isBookingDate } from './availability.js';
+import { getDailyAvailability, getHotelAvailability, isBookingDate } from './availability.js';
+import { createBooking, toPublicBooking } from './bookings.js';
 
 const { Pool } = pg;
 const app = express();
@@ -56,54 +57,9 @@ app.get('/api/availability', async (req, res) => {
 });
 
 app.post('/api/bookings', async (req, res) => {
-  const { name, phone, date, time, checkOut, guests, rooms } = req.body || {};
-  const venueId = Number(req.body?.venueId);
-  if (!Number.isSafeInteger(venueId) || venueId < 1 || typeof name !== 'string' || !name.trim() || typeof phone !== 'string' || !phone.trim()
-      || !isBookingDate(date) || typeof time !== 'string' || !time || !Number.isInteger(Number(guests)) || Number(guests) < 1) {
-    return res.status(400).json({ error: 'Please complete all booking details.' });
-  }
-  const code = `NP${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-  let client;
-  try {
-    client = await pool.connect();
-    await client.query('BEGIN');
-    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`narendra-palace-venue-${venueId}`]);
-    const venueResult = await client.query('SELECT category, capacity FROM venues WHERE id=$1', [venueId]);
-    if (!venueResult.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Place not found.' }); }
-    const venue = venueResult.rows[0];
-    const roomCount = Number(rooms || 0);
-    if (venue.category !== 'hotel' && !isBookableTime(venue.category, time)) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Choose a time shown in availability.' });
-    }
-    if (venue.category === 'hotel') {
-      if (!isBookingDate(checkOut) || checkOut <= date) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Check-out must be after check-in.' }); }
-      if (!Number.isInteger(roomCount) || roomCount < 1 || roomCount > 8) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Choose between 1 and 8 rooms.' }); }
-      const { available } = await getHotelAvailability(client, venue, venueId, date, checkOut);
-      if (available < roomCount) {
-        await client.query('ROLLBACK');
-        return res.status(409).json({ error: `Only ${available} room(s) remain for the full stay.` });
-      }
-    } else if (venue.category === 'banquet') {
-      const booked = await getBookedBanquetSessions(client, venueId, date);
-      if (!isBanquetSessionOpen(booked, time)) { await client.query('ROLLBACK'); return res.status(409).json({ error: 'That banquet session is already booked. Choose another date or session.' }); }
-      if (Number(guests) > venue.capacity) { await client.query('ROLLBACK'); return res.status(400).json({ error: `This venue has a capacity of ${venue.capacity} guests.` }); }
-    } else {
-      if (Number(guests) > 30) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Restaurant bookings can have up to 30 guests.' }); }
-      const { available } = await getDailyAvailability(client, venue, venueId, date, time);
-      if (available < Number(guests)) { await client.query('ROLLBACK'); return res.status(409).json({ error: 'Not enough seats remain at that time. Try another time.' }); }
-    }
-    const result = await client.query(
-      "INSERT INTO bookings (confirmation_code,venue_id,customer_name,phone,booking_date,check_out,time_slot,guests,rooms) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING confirmation_code,customer_name,booking_date,check_out,time_slot,guests,rooms,status",
-      [code, venueId, name.trim(), phone.trim(), date, venue.category === 'hotel' ? checkOut : null, time, Number(guests), venue.category === 'hotel' ? roomCount : 0]
-    );
-    await client.query('COMMIT');
-    res.status(201).json(result.rows[0]);
-  } catch (error) {
-    if (client) await client.query('ROLLBACK').catch(() => {});
-    if (error.code === '23505') return res.status(409).json({ error: 'That time has just been booked. Please choose another.' });
-    res.status(500).json({ error: 'Booking could not be completed.' });
-  } finally { client?.release(); }
+  const result = await createBooking(pool, req.body || {}, { source: 'online' });
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.status(201).json(toPublicBooking(result.booking));
 });
 
 app.get('/api/bookings/:code', async (req, res) => {
@@ -137,10 +93,29 @@ function passcodeMatches(supplied) {
   return crypto.timingSafeEqual(digest(supplied), digest(expected));
 }
 
+function adminAllowed(req, res) {
+  if (!process.env.ADMIN_PASSCODE) {
+    res.status(503).json({ error: 'Admin passcode is not configured.' });
+    return false;
+  }
+  if (!passcodeMatches(req.get('x-admin-passcode'))) {
+    res.status(401).json({ error: 'Incorrect passcode.' });
+    return false;
+  }
+  return true;
+}
+
+app.post('/api/admin/bookings', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!adminAllowed(req, res)) return;
+  const result = await createBooking(pool, req.body || {}, { source: 'offline' });
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.status(201).json(result.booking);
+});
+
 app.get('/api/admin/bookings', async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  if (!process.env.ADMIN_PASSCODE) return res.status(503).json({ error: 'Admin passcode is not configured.' });
-  if (!passcodeMatches(req.get('x-admin-passcode'))) return res.status(401).json({ error: 'Incorrect passcode.' });
+  if (!adminAllowed(req, res)) return;
 
   if (req.query.month) {
     const month = String(req.query.month);
@@ -154,7 +129,7 @@ app.get('/api/admin/bookings', async (req, res) => {
         SELECT b.confirmation_code, b.customer_name, b.phone,
                b.booking_date::text AS booking_date,
                b.check_out::text AS check_out,
-               b.time_slot, b.guests, b.rooms, b.status, b.created_at,
+               b.time_slot, b.guests, b.rooms, b.status, b.source, b.created_at,
                v.name AS venue_name, v.category, v.location
         FROM bookings b
         JOIN venues v ON v.id = b.venue_id
@@ -175,7 +150,7 @@ app.get('/api/admin/bookings', async (req, res) => {
       SELECT b.confirmation_code, b.customer_name, b.phone,
              b.booking_date::text AS booking_date,
              b.check_out::text AS check_out,
-             b.time_slot, b.guests, b.rooms, b.status, b.created_at,
+             b.time_slot, b.guests, b.rooms, b.status, b.source, b.created_at,
              v.name AS venue_name, v.category, v.location
       FROM bookings b
       JOIN venues v ON v.id = b.venue_id
