@@ -28,3 +28,7 @@ The Express API connects directly to Postgres as the `postgres` role, so the bro
 Banquet halls support full-day, morning, and evening sessions. Full-day bookings conflict with either half-day session. Hotels reserve a room count across each night between check-in and check-out. Restaurants reserve guest capacity by time slot. The API checks availability in a transaction before confirming.
 
 The React UI, reusable booking rules, and API client live in `frontend/src/`; these can be shared with a future Expo/React Native app.
+
+## Demo admin bookings page
+
+`/admin` shows the bookings for a chosen day (defaults to today, Asia/Kolkata time), including hotel guests whose stay covers that day. It is protected by a shared passcode stored server-side as `ADMIN_PASSCODE` (in Vercel env vars and `backend/.env` locally). The passcode is sent in the `x-admin-passcode` header to `GET /api/admin/bookings?date=YYYY-MM-DD`. This is a demo gate — replace it with real staff accounts before using it with live guest data.

@@ -122,4 +122,44 @@ app.patch('/api/bookings/:code/cancel', async (req, res) => {
   } catch { res.status(500).json({ error: 'Could not cancel booking.' }); }
 });
 
+function todayInIndia() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const part = type => parts.find(item => item.type === type)?.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+function passcodeMatches(supplied) {
+  const expected = process.env.ADMIN_PASSCODE;
+  if (!expected || typeof supplied !== 'string') return false;
+  const digest = value => crypto.createHash('sha256').update(value).digest();
+  return crypto.timingSafeEqual(digest(supplied), digest(expected));
+}
+
+app.get('/api/admin/bookings', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!process.env.ADMIN_PASSCODE) return res.status(503).json({ error: 'Admin passcode is not configured.' });
+  if (!passcodeMatches(req.get('x-admin-passcode'))) return res.status(401).json({ error: 'Incorrect passcode.' });
+  const date = req.query.date ? String(req.query.date) : todayInIndia();
+  if (!isBookingDate(date)) return res.status(400).json({ error: 'Choose a valid date.' });
+  try {
+    const result = await pool.query(`
+      SELECT b.confirmation_code, b.customer_name, b.phone,
+             b.booking_date::text AS booking_date,
+             b.check_out::text AS check_out,
+             b.time_slot, b.guests, b.rooms, b.status, b.created_at,
+             v.name AS venue_name, v.category, v.location
+      FROM bookings b
+      JOIN venues v ON v.id = b.venue_id
+      WHERE b.booking_date = $1::date
+         OR (v.category = 'hotel' AND b.booking_date <= $1::date AND COALESCE(b.check_out, b.booking_date + 1) > $1::date)
+      ORDER BY CASE WHEN b.status = 'confirmed' THEN 0 ELSE 1 END, v.name, b.booking_date, b.time_slot
+    `, [date]);
+    res.json({ date, count: result.rowCount, bookings: result.rows });
+  } catch {
+    res.status(500).json({ error: 'Could not load bookings.' });
+  }
+});
+
 export default app;
