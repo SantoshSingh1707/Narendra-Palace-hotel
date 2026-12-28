@@ -18,6 +18,11 @@
   --error: #922b36;
   --radius: 12px;
   --control-radius: 8px;
+  --cal-hotel: #1f5c3f;
+  --cal-hotel-wash: #e2efe6;
+  --cal-restaurant: #7a4e12;
+  --cal-restaurant-wash: #f6ead4;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * { box-sizing: border-box; }
@@ -87,6 +92,39 @@ h1, h2, p, dl, dd { margin: 0; }
 .admin-empty h2 { font-size: 1.15rem; font-weight: 600; margin-bottom: 6px; }
 .admin-empty p { color: var(--muted); font-size: 0.92rem; }
 
+.admin-day-heading { margin-bottom: 16px; }
+.admin-day-heading h2 { font-size: clamp(1.25rem, 2.4vw, 1.65rem); font-weight: 500; letter-spacing: -0.015em; line-height: 1.2; }
+
+.cal-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 28px; }
+.cal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.cal-nav { display: flex; align-items: center; gap: 10px; }
+.cal-month { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; min-width: 168px; text-align: center; }
+.cal-nav-button { min-width: 42px; padding: 4px 12px; font-size: 1.35rem; line-height: 1; }
+.cal-legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.cal-dot.hotel { background: var(--cal-hotel); }
+.cal-dot.banquet { background: var(--accent); }
+.cal-dot.restaurant { background: var(--cal-restaurant); }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.cal-weekday { padding: 8px 6px; background: var(--stone); color: var(--muted); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.cal-cell { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; min-height: 104px; padding: 7px 7px 9px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; transition: background-color 140ms var(--ease); }
+.cal-cell.empty { background: #f8f4ed; cursor: default; }
+.cal-cell:not(.empty):hover { background: #faf6ef; }
+.cal-cell.selected { background: var(--accent-wash); box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-daynum { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 0.86rem; font-weight: 600; line-height: 1.4; }
+.cal-cell.today .cal-daynum { color: var(--accent); }
+.cal-daynum em { font-style: normal; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.cal-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cal-chip { display: block; border-radius: 4px; padding: 2px 5px; font-size: 0.7rem; font-weight: 500; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-chip.hotel { background: var(--cal-hotel-wash); color: var(--cal-hotel); }
+.cal-chip.banquet { background: var(--accent-wash); color: var(--accent); }
+.cal-chip.restaurant { background: var(--cal-restaurant-wash); color: var(--cal-restaurant); }
+.cal-chip.cancelled { background: #ede5e2; color: var(--muted); text-decoration: line-through; opacity: 0.85; }
+.cal-chip-text { display: block; overflow: hidden; text-overflow: ellipsis; }
+.cal-more { padding-left: 2px; font-size: 0.66rem; color: var(--muted); }
+
 .admin-auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
 .admin-auth-card { width: min(100%, 390px); display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 28px; }
 .admin-auth-card h1 { margin-bottom: 2px; }
@@ -97,6 +135,28 @@ h1, h2, p, dl, dd { margin: 0; }
 @media (max-width: 860px) {
   .admin-booking-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cal-cell { min-height: 92px; }
+  .cal-chip { padding-inline: 4px; font-size: 0.66rem; }
+}
+@media (max-width: 620px) {
+  .cal-card { padding: 12px; }
+  .cal-toolbar { margin-bottom: 10px; }
+  .cal-nav { gap: 6px; }
+  .cal-month { min-width: 0; font-size: 1rem; }
+  .cal-legend { gap: 10px; font-size: 0.72rem; }
+  .cal-weekday { padding: 6px 2px; font-size: 0.64rem; letter-spacing: 0.03em; }
+  .cal-cell { min-height: 72px; padding: 4px 3px 5px; gap: 4px; }
+  .cal-daynum { justify-content: center; font-size: 0.78rem; }
+  .cal-daynum em { display: none; }
+  .cal-cell.today .cal-daynum { width: 22px; height: 22px; margin-inline: auto; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent); color: #fff; }
+  .cal-chips { gap: 2px; }
+  .cal-chip { height: 5px; padding: 0; border-radius: 3px; }
+  .cal-chip-text { display: none; }
+  .cal-chip.hotel { background: var(--cal-hotel); }
+  .cal-chip.banquet { background: var(--accent); }
+  .cal-chip.restaurant { background: var(--cal-restaurant); }
+  .cal-chip.cancelled { background: #c7bbb4; }
+  .cal-more { padding-left: 0; text-align: center; font-size: 0.6rem; }
 }
 @media (max-width: 560px) {
   .admin-header-inner, .admin-main { width: min(100% - 28px, 1120px); }

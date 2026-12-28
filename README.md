@@ -31,4 +31,4 @@ The React UI, reusable booking rules, and API client live in `frontend/src/`; th
 
 ## Demo admin bookings page
 
-`/admin` shows the bookings for a chosen day (defaults to today, Asia/Kolkata time), including hotel guests whose stay covers that day. It is protected by a shared passcode stored server-side as `ADMIN_PASSCODE` (in Vercel env vars and `backend/.env` locally). The passcode is sent in the `x-admin-passcode` header to `GET /api/admin/bookings?date=YYYY-MM-DD`. This is a demo gate — replace it with real staff accounts before using it with live guest data.
+`/admin` shows a monthly calendar of bookings (Asia/Kolkata dates) — hotel stays appear on every night they cover — with guest details for the selected day. It is protected by a shared passcode stored server-side as `ADMIN_PASSCODE` (in Vercel env vars and `backend/.env` locally). The passcode is sent in the `x-admin-passcode` header to `GET /api/admin/bookings?month=YYYY-MM` (or `?date=YYYY-MM-DD` for a single day's list). This is a demo gate — replace it with real staff accounts before using it with live guest data.

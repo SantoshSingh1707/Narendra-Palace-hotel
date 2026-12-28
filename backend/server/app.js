@@ -141,6 +141,33 @@ app.get('/api/admin/bookings', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   if (!process.env.ADMIN_PASSCODE) return res.status(503).json({ error: 'Admin passcode is not configured.' });
   if (!passcodeMatches(req.get('x-admin-passcode'))) return res.status(401).json({ error: 'Incorrect passcode.' });
+
+  if (req.query.month) {
+    const month = String(req.query.month);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({ error: 'Choose a valid month.' });
+    const [year, monthNumber] = month.split('-').map(Number);
+    const start = `${month}-01`;
+    const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+    const end = `${month}-${String(lastDay).padStart(2, '0')}`;
+    try {
+      const result = await pool.query(`
+        SELECT b.confirmation_code, b.customer_name, b.phone,
+               b.booking_date::text AS booking_date,
+               b.check_out::text AS check_out,
+               b.time_slot, b.guests, b.rooms, b.status, b.created_at,
+               v.name AS venue_name, v.category, v.location
+        FROM bookings b
+        JOIN venues v ON v.id = b.venue_id
+        WHERE (v.category = 'hotel' AND b.booking_date <= $2::date AND COALESCE(b.check_out, b.booking_date + 1) > $1::date)
+           OR (v.category <> 'hotel' AND b.booking_date BETWEEN $1::date AND $2::date)
+        ORDER BY CASE WHEN b.status = 'confirmed' THEN 0 ELSE 1 END, b.booking_date, v.name, b.time_slot
+      `, [start, end]);
+      return res.json({ month, start, end, count: result.rowCount, bookings: result.rows });
+    } catch {
+      return res.status(500).json({ error: 'Could not load bookings.' });
+    }
+  }
+
   const date = req.query.date ? String(req.query.date) : todayInIndia();
   if (!isBookingDate(date)) return res.status(400).json({ error: 'Choose a valid date.' });
   try {
