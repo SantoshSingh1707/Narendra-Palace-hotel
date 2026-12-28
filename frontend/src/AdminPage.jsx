@@ -292,7 +292,7 @@ export default function Admin() {
                     {isToday && <em>Today</em>}
                   </span>
                   <span className="cal-chips">
-                    {dayBookings.slice(0, 3).map(booking => (
+                    {dayBookings.slice(0, 2).map(booking => (
                       <span
                         key={booking.confirmation_code}
                         className={`cal-chip ${booking.category} ${booking.status}`}
@@ -301,7 +301,7 @@ export default function Admin() {
                         <span className="cal-chip-text">{booking.customer_name}</span>
                       </span>
                     ))}
-                    {count > 3 && <span className="cal-more">+{count - 3} more</span>}
+                    {count > 2 && <span className="cal-more">+{count - 2} more</span>}
                   </span>
                 </button>
               );
