@@ -62,12 +62,12 @@ app.post('/api/bookings', async (req, res) => {
       || !isBookingDate(date) || typeof time !== 'string' || !time || !Number.isInteger(Number(guests)) || Number(guests) < 1) {
     return res.status(400).json({ error: 'Please complete all booking details.' });
   }
-  const code = `SW${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  const code = `NP${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   let client;
   try {
     client = await pool.connect();
     await client.query('BEGIN');
-    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`staywell-venue-${venueId}`]);
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`narendra-palace-venue-${venueId}`]);
     const venueResult = await client.query('SELECT category, capacity FROM venues WHERE id=$1', [venueId]);
     if (!venueResult.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Place not found.' }); }
     const venue = venueResult.rows[0];

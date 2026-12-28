@@ -1,4 +1,4 @@
-# Staywell
+# Narendra Palace
 
 The project is split into two workspaces:
 
@@ -8,7 +8,7 @@ The project is split into two workspaces:
 ## Run locally
 
 1. Install Node.js 18+.
-2. Create a Supabase project (or a local PostgreSQL database named `staywell`).
+2. Create a Supabase project (or use a local PostgreSQL database such as `narendra_palace`).
 3. Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL`.
    - For Supabase, use the **transaction pooler** connection string on port `6543` with `?uselibpqcompat=true&sslmode=require` so `pg` connects through the pooler.
 4. Apply the schema: `psql "$DATABASE_URL" -f backend/server/schema.sql` (or paste it into the Supabase SQL editor).

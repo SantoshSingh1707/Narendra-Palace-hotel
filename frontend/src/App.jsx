@@ -162,7 +162,7 @@ export default function App() {
   const [kind, setKind] = useState('all');
   const [venues, setVenues] = useState(() => seed.map(presentVenue));
   const [query, setQuery] = useState('');
-  const [bag, setBag] = useState(() => Number(localStorage.getItem('staywell-bag') || 0));
+  const [bag, setBag] = useState(() => Number(localStorage.getItem('narendra-palace-bag') || 0));
   const [saved, setSaved] = useState(() => new Set());
   const [dialog, setDialog] = useState(null);
   const [toast, setToast] = useState('');
@@ -222,7 +222,7 @@ export default function App() {
     }
     const nextCount = bag + 1;
     setBag(nextCount);
-    localStorage.setItem('staywell-bag', String(nextCount));
+    localStorage.setItem('narendra-palace-bag', String(nextCount));
     notify(item.name + ' added to your bag');
   }
 
@@ -248,7 +248,7 @@ export default function App() {
           <button className="icon-button menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="shop-nav" aria-label={menuOpen ? 'Close categories' : 'Open categories'} onClick={() => setMenuOpen(open => !open)}>
             <Icon name={menuOpen ? 'close' : 'menu'} />
           </button>
-          <a className="wordmark" href="#top" onClick={() => selectCategory('hospitality')}>Staywell</a>
+          <a className="wordmark" href="#top" onClick={() => selectCategory('hospitality')}>Narendra Palace</a>
           <form className="search-form" role="search" onSubmit={event => { event.preventDefault(); scrollTo('collection'); }}>
             <Icon name="search" />
             <input type="search" aria-label={'Search ' + categories[category].toLowerCase()} placeholder={'Search ' + (hospitality ? 'venues' : category)} value={query} onChange={event => setQuery(event.target.value)} />
@@ -415,12 +415,12 @@ export default function App() {
 
       <footer className="site-footer">
         <div className="page-width footer-grid">
-          <div><a className="wordmark" href="#top">Staywell</a><p>Bageshwar, Uttarakhand</p></div>
+          <div><a className="wordmark" href="#top">Narendra Palace</a><p>Bageshwar, Uttarakhand</p></div>
           <div><h2>Shop</h2>{Object.entries(categories).map(([key, label]) => <button type="button" key={key} onClick={() => browseCategory(key)}>{label}</button>)}</div>
           <div><h2>Book a venue</h2>{Object.entries(venueKinds).map(([key, label]) => <button type="button" key={key} onClick={() => browseKind(key)}>{label}</button>)}</div>
           <div><h2>Visit Bageshwar</h2><a href="#local-guide">Local guide</a><a href="#booking-information">Booking information</a><button type="button" onClick={() => setDialog({})}>Manage booking</button></div>
         </div>
-        <div className="page-width footer-bottom">© 2026 Staywell</div>
+        <div className="page-width footer-bottom">© 2026 Narendra Palace</div>
       </footer>
 
       {dialog && <BookingDialog venue={dialog.venue} onClose={() => setDialog(null)} />}
