@@ -393,7 +393,8 @@ section[id] { scroll-margin-top: 24px; }
   :root { --gutter: 16px; }
   .header-content .wordmark { font-size: 1.25rem; }
   .header-tools { gap: 4px; }
-  .booking-link, .bag-button { padding-inline: 8px; font-size: 0.8125rem; }
+  .booking-link, .admin-link, .bag-button { padding-inline: 8px; font-size: 0.8125rem; }
+  .admin-link-extra { display: none; }
   .menu-toggle { min-width: 40px; padding-inline: 8px; }
   .site-context { font-size: 0.75rem; }
   .context-content { gap: 8px; }

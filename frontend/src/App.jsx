@@ -256,6 +256,7 @@ export default function App() {
           </form>
           <div className="header-tools">
             <button className="button booking-link" type="button" onClick={() => setDialog({})}>Manage booking</button>
+            <a className="button admin-link" href="/admin" aria-label="Admin sign in"><span>Admin<span className="admin-link-extra"> sign in</span></span></a>
             <button className="icon-button bag-button" type="button" aria-label={'Shopping bag, ' + bagSummary} onClick={() => notify(bag ? bagSummary + ' in your bag' : 'Your bag is empty')}>
               <Icon name="bag" /><span aria-hidden="true">{bag}</span>
             </button>
@@ -418,7 +419,7 @@ export default function App() {
           <div><a className="wordmark" href="#top">Narendra Palace</a><p>Bageshwar, Uttarakhand</p></div>
           <div><h2>Shop</h2>{Object.entries(categories).map(([key, label]) => <button type="button" key={key} onClick={() => browseCategory(key)}>{label}</button>)}</div>
           <div><h2>Book a venue</h2>{Object.entries(venueKinds).map(([key, label]) => <button type="button" key={key} onClick={() => browseKind(key)}>{label}</button>)}</div>
-          <div><h2>Visit Bageshwar</h2><a href="#local-guide">Local guide</a><a href="#booking-information">Booking information</a><button type="button" onClick={() => setDialog({})}>Manage booking</button></div>
+          <div><h2>Visit Bageshwar</h2><a href="#local-guide">Local guide</a><a href="#booking-information">Booking information</a><button type="button" onClick={() => setDialog({})}>Manage booking</button><a href="/admin">Admin sign in</a></div>
         </div>
         <div className="page-width footer-bottom">© 2026 Narendra Palace</div>
       </footer>
