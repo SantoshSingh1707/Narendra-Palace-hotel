@@ -7,14 +7,23 @@ The project is split into two workspaces:
 
 ## Run locally
 
-1. Install Node.js 18+ and PostgreSQL.
-2. Create a database named `staywell`.
+1. Install Node.js 18+.
+2. Create a Supabase project (or a local PostgreSQL database named `staywell`).
 3. Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL`.
-4. Apply the schema: `psql -d staywell -f backend/server/schema.sql`.
+   - For Supabase, use the **transaction pooler** connection string on port `6543` with `?uselibpqcompat=true&sslmode=require` so `pg` connects through the pooler.
+4. Apply the schema: `psql "$DATABASE_URL" -f backend/server/schema.sql` (or paste it into the Supabase SQL editor).
 5. From the project root, run `npm install` and `npm run dev`.
 6. Open the Vite URL shown in the terminal (usually `http://localhost:5173`).
 
-For production, run `npm run build`, then `npm start`. Express serves the built frontend from `frontend/dist`.
+Local Express serves the built frontend from `frontend/dist` after `npm run build` and `npm start`.
+
+## Deploy on Vercel
+
+The root `vercel.json` uses [Vercel Services](https://vercel.com/docs/services): `frontend/` is built with Vite, `backend/server/app.js` is deployed as an Express function, and top-level rewrites send `/api/*` to the backend and everything else to the frontend.
+
+Set `DATABASE_URL` in the Vercel project's environment variables to the Supabase transaction pooler URL (server-side only, never prefixed with `VITE_`). Do not commit `backend/.env`.
+
+The Express API connects directly to Postgres as the `postgres` role, so the browser never needs Supabase's Data API. Disable the Data API in the Supabase dashboard and keep RLS enabled with `anon`/`authenticated` grants revoked on `public.venues` and `public.bookings`.
 
 Banquet halls support full-day, morning, and evening sessions. Full-day bookings conflict with either half-day session. Hotels reserve a room count across each night between check-in and check-out. Restaurants reserve guest capacity by time slot. The API checks availability in a transaction before confirming.
 
