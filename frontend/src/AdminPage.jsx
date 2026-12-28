@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import AdminBookingDialog from './AdminBookingDialog.jsx';
 import './admin.css';
 
 const STORAGE_KEY = 'narendra-palace-admin-passcode';
@@ -84,6 +85,7 @@ function BookingCard({ booking, selectedDate }) {
         </div>
         <div className="admin-badges">
           {isHotel && <span className="admin-badge">{booking.booking_date === selectedDate ? 'Check-in' : 'Staying'}</span>}
+          {booking.source === 'offline' && <span className="admin-badge offline">Offline</span>}
           <span className={`admin-status ${booking.status}`}>{booking.status}</span>
         </div>
       </div>
@@ -107,6 +109,7 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [authError, setAuthError] = useState('');
+  const [showAddBooking, setShowAddBooking] = useState(false);
   const requestRef = useRef(0);
 
   const load = useCallback(async (pass, monthValue) => {
@@ -161,6 +164,20 @@ export default function Admin() {
     setBusy(false);
     setError('');
     setAuthError('');
+    setShowAddBooking(false);
+  }
+
+  function expireSession() {
+    setShowAddBooking(false);
+    signOut();
+    setAuthError('Incorrect passcode.');
+  }
+
+  function handleBookingCreated(booking) {
+    const bookedMonth = booking.booking_date.slice(0, 7);
+    setSelectedDate(booking.booking_date);
+    if (bookedMonth === month) load(passcode, bookedMonth);
+    else setMonth(bookedMonth);
   }
 
   if (!passcode) {
@@ -238,6 +255,9 @@ export default function Admin() {
             <p className="admin-muted">Monthly view · select a day for guest details · Asia/Kolkata (IST)</p>
           </div>
           <div className="admin-controls">
+            <button className="admin-button primary" type="button" onClick={() => setShowAddBooking(true)}>
+              Add booking
+            </button>
             <label className="admin-date">
               Month
               <input
@@ -343,6 +363,15 @@ export default function Admin() {
           )}
         </section>
       </main>
+      {showAddBooking && (
+        <AdminBookingDialog
+          passcode={passcode}
+          initialDate={selectedDate}
+          onClose={() => setShowAddBooking(false)}
+          onCreated={handleBookingCreated}
+          onUnauthorized={expireSession}
+        />
+      )}
     </div>
   );
 }
