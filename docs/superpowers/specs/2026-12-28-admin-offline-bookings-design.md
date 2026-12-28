@@ -75,7 +75,10 @@ calendar, and the admin write path stays separate and passcode-gated.
 - Extract the public `POST /api/bookings` transaction (input validation, per-venue
   `pg_advisory_xact_lock`, venue lookup, category-specific availability checks, insert,
   error mapping) into a shared function used by both routes. The public route must keep
-  its current request/response shape, status codes, and error messages.
+  its current request/response fields, status codes, and error messages. The `RETURNING`
+  clause casts `booking_date` and `check_out` to text (`YYYY-MM-DD`) so admin responses
+  hand the calendar usable date keys directly; the public UI's `formatBookingDate`
+  already handles that format.
 - Add `POST /api/admin/bookings`, authenticated with the same `x-admin-passcode` check
   as `GET /api/admin/bookings` (`503` when unconfigured, `401` on wrong/missing
   passcode). It accepts the same JSON payload as the public create endpoint
